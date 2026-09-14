@@ -1,0 +1,19 @@
+{
+    "mpi": {
+        "command": "mpirun",
+        "ranks": "1"
+    },
+    "vol": {},
+    "file-system": {},
+    "directory": "storage",
+    "benchmarks": [
+        {
+            "benchmark": "swift",
+            "file": "swift",
+            "configuration": {
+              "numberOfParticles": 999999,
+              "parameter-file": "../swift/write-hdf5-output/HDF5WritingParameters.yml"
+            }
+        }
+    ]
+}
