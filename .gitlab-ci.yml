@@ -83,7 +83,7 @@ build-perlmutter:
         HDF5_HOME: "/global/cfs/cdirs/${H5BENCH_PROJECT}/h5bench-perlmutter/hdf5/install"
     script:
         - echo "Build h5bench"
-        - module load cpu cpe cray-mpich
+        - module load cpe cray-mpich cudatoolkit
         - module load cmake
         - module list
         - mkdir -p ${H5BENCH_BUILD_PATH}/perlmutter
@@ -114,7 +114,7 @@ test-perlmutter:
         MPICH_MAX_THREAD_SAFETY: "multiple"
     script:
         - echo "Test h5bench SYNC"
-        - module load cpu cpe cray-mpich
+        - module load cpe cray-mpich cudatoolkit
         - module list
         - cd ${H5BENCH_BUILD_PATH}/perlmutter
         - export LD_LIBRARY_PATH=$HDF5_DIR/lib:$H5BENCH_INSTALL_PATH/perlmutter/lib:$LD_LIBRARY_PATH
