@@ -275,7 +275,11 @@ if(H5BENCH_MACSIO)
         SOURCE_DIR ${CMAKE_CURRENT_BINARY_DIR}/json-cwx
         BINARY_DIR ${CMAKE_CURRENT_BINARY_DIR}/json-cwx/json-cwx
         CONFIGURE_COMMAND autoreconf -i COMMAND ./configure --prefix=${JSON_HOME}
-        BUILD_COMMAND make
+        # make -j1: cmake's ExternalProject_Add loses GNU make's jobserver, so
+        # a bare 'make' inheriting a parallel parent's MAKEFLAGS trips
+        # 'read jobs pipe: Bad file descriptor'. Force serial for this autotools
+        # sub-build; the top-level build stays parallel for everything else.
+        BUILD_COMMAND make -j1
         BUILD_IN_SOURCE 0
         LOG_CONFIGURE 1
         LOG_BUILD 1
@@ -301,7 +305,8 @@ if(H5BENCH_MACSIO)
             -DWITH_JSON-CWX_PREFIX=${JSON_HOME}
             -DCMAKE_INSTALL_PREFIX:PATH=${CMAKE_CURRENT_BINARY_DIR}
             -DCMAKE_POLICY_VERSION_MINIMUM=3.5
-        BUILD_COMMAND make
+        # Same jobserver issue as json_cwx above.
+        BUILD_COMMAND make -j1
         COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_BINARY_DIR}/h5bench_macsio-prefix/src/h5bench_macsio-build/macsio/macsio ${CMAKE_CURRENT_BINARY_DIR}/h5bench_macsio
         LOG_CONFIGURE 1
         LOG_BUILD 1
