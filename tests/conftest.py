@@ -1,7 +1,26 @@
 import os
+import sys
 import json
 import glob
+import types
 import shutil
+
+# The driver lives in src/ and imports its sibling modules by bare name, and
+# src/h5bench_configuration.py is generated from its .in template by CMake.
+# Make both work when the tests run against a plain source checkout, so the
+# argument-shaping unit tests do not need a build. Done here rather than in a
+# test module so it does not depend on module import order.
+_SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src')
+
+if _SRC not in sys.path:
+    sys.path.insert(0, _SRC)
+
+try:
+    import h5bench_configuration  # noqa: F401
+except ModuleNotFoundError:
+    _stub = types.ModuleType('h5bench_configuration')
+    _stub.__install__ = ''
+    sys.modules['h5bench_configuration'] = _stub
 
 HDF5_DIR = os.getenv('HDF5_DIR')
 ABT_DIR = os.getenv('ABT_DIR')

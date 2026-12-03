@@ -52,4 +52,12 @@ if(Python3_Interpreter_FOUND)
 			WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
 		)
 	endif()
+
+	# Argument-shaping unit test: no benchmark binary, MPI or HDF5 required,
+	# so it is registered unconditionally.
+	add_test(
+		NAME "h5bench-e3sm-arguments"
+		COMMAND Python3::Interpreter -m pytest --verbose --rootdir ${CMAKE_BINARY_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/test_e3sm_arguments.py
+		WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+	)
 endif()
