@@ -89,7 +89,7 @@ build-perlmutter:
         - mkdir -p ${H5BENCH_BUILD_PATH}/perlmutter
         - cd ${H5BENCH_BUILD_PATH}/perlmutter
         - cmake ../.. -DCMAKE_INSTALL_PREFIX=${H5BENCH_INSTALL_PATH}/perlmutter -DH5BENCH_ALL=ON
-        - make
+        - make -j 8
         - make install
     artifacts:
         paths:
@@ -116,6 +116,8 @@ test-perlmutter:
         - echo "Test h5bench SYNC"
         - module load cpe cray-mpich cudatoolkit
         - module list
+        - export NERSC_HOST=$(cat /etc/clustername)
+        - module load python
         - cd ${H5BENCH_BUILD_PATH}/perlmutter
         - export LD_LIBRARY_PATH=$HDF5_DIR/lib:$H5BENCH_INSTALL_PATH/perlmutter/lib:$CRAY_LD_LIBRARY_PATH:$LD_LIBRARY_PATH
         - echo "Test h5bench SYNC write/read"
