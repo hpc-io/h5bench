@@ -23,9 +23,14 @@ You can configure the ES3M-IO benchmark with the following options. Notice that 
 ``netcdf``             Define the HDF5 compression algorithm to use                                
 ====================== ==============================================================================
 
-.. warning::
+.. note::
 
-    h5bench temporarily only supports ``-x blob`` and ``-a hdf5``. If you set other options, they will be overwritten to the supported version.
+    If ``a`` or ``x`` is omitted, h5bench defaults to ``-a hdf5`` with ``-x blob``
+    (``-x canonical`` when ``-a hdf5_md`` is selected). The ``hdf5_md`` library
+    option uses HDF5's multi-dataset APIs (``H5Dwrite_multi`` / ``H5Dread_multi``),
+    which require HDF5 1.14.0 or newer; E3SM-IO detects them at configure time and
+    disables the option when they are unavailable. ``hdf5_md`` supports only the
+    ``canonical`` strategy, and any other combination is rejected before launch.
 
 JSON Configuration (recomended)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
