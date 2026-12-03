@@ -43,7 +43,7 @@ jobs:
 
           cmake .. \
             -DH5BENCH_ALL=ON
-          make -j 2
+          make -j 4
           make install
           ldconfig
 
