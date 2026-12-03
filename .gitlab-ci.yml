@@ -116,7 +116,7 @@ test-perlmutter:
         - echo "Test h5bench SYNC"
         - module load cpe cray-mpich cudatoolkit
         - module list
-        - pip install --user --quiet jsonschema
+        - module load python
         - cd ${H5BENCH_BUILD_PATH}/perlmutter
         - export LD_LIBRARY_PATH=$HDF5_DIR/lib:$H5BENCH_INSTALL_PATH/perlmutter/lib:$CRAY_LD_LIBRARY_PATH:$LD_LIBRARY_PATH
         - echo "Test h5bench SYNC write/read"
