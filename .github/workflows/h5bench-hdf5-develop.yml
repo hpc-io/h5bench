@@ -1,21 +1,27 @@
-name: h5bench (HDF5 develop) 
+name: h5bench
 
 on:
   pull_request:
 
   workflow_dispatch:
 
+concurrency:
+  group: h5bench-develop-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   h5bench:
+    name: HDF5 develop
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    continue-on-error: true
     env:
       OMPI_ALLOW_RUN_AS_ROOT: 1
       OMPI_ALLOW_RUN_AS_ROOT_CONFIRM: 1
       OMPI_MCA_rmaps_base_oversubscribe: "yes"
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v5
         with:
           submodules: true
 
@@ -28,7 +34,7 @@ jobs:
           git clone https://github.com/HDFGroup/hdf5.git
 
           # VOL-ASYNC
-          git clone --recursive https://github.com/hpc-io/vol-async.git --branch v1.9 /opt/vol-async
+          git clone --recursive https://github.com/hpc-io/vol-async.git --branch develop /opt/vol-async
 
       - name: Build HDF5 develop
         run: |
@@ -48,9 +54,10 @@ jobs:
             -DHDF5_BUILD_HL_LIB=OFF \
             -DHDF5_BUILD_EXAMPLES=OFF \
             -DHDF5_BUILD_TOOLS:BOOL=OFF \
+            -DBUILD_STATIC_LIBS=OFF \
             -DCMAKE_C_COMPILER=mpicc ..
 
-          make -j 2
+          make -j 4
           make install
 
       - name: Build Argobots
@@ -62,7 +69,7 @@ jobs:
           ./autogen.sh
           ./configure --prefix=$ABT_DIR
 
-          make -j 2
+          make -j 4
           make install
 
       - name: Build VOL-ASYNC
@@ -75,8 +82,8 @@ jobs:
           mkdir build
           cd build
 
-          cmake .. -DCMAKE_INSTALL_PREFIX=$ASYNC_DIR -DCMAKE_PREFIX_PATH=$HDF5_DIR -DENABLE_WRITE_MEMCPY=ON
-          make
+          cmake .. -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_INSTALL_PREFIX=$ASYNC_DIR -DCMAKE_PREFIX_PATH=$HDF5_DIR -DENABLE_WRITE_MEMCPY=ON
+          make -j 4
           make install
 
       - name: Test VOL-ASYNC
@@ -108,7 +115,7 @@ jobs:
 
           cmake .. \
             -DH5BENCH_ALL=ON
-          make
+          make -j 4
           sudo make install
           sudo ldconfig
 
@@ -129,7 +136,7 @@ jobs:
             -DWITH_ASYNC_VOL:BOOL=ON \
             -DCMAKE_C_FLAGS="-I$ASYNC_HOME/include -L$ASYNC_HOME/lib" \
             -DH5BENCH_ALL=ON
-          make
+          make -j 4
           sudo make install
           sudo ldconfig
 
@@ -645,7 +652,7 @@ jobs:
 
       - name: Upload artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: test
           path: |

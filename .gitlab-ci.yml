@@ -83,12 +83,13 @@ build-perlmutter:
         HDF5_HOME: "/global/cfs/cdirs/${H5BENCH_PROJECT}/h5bench-perlmutter/hdf5/install"
     script:
         - echo "Build h5bench"
-        - module list
+        - module load cpe cray-mpich cudatoolkit
         - module load cmake
+        - module list
         - mkdir -p ${H5BENCH_BUILD_PATH}/perlmutter
         - cd ${H5BENCH_BUILD_PATH}/perlmutter
         - cmake ../.. -DCMAKE_INSTALL_PREFIX=${H5BENCH_INSTALL_PATH}/perlmutter -DH5BENCH_ALL=ON
-        - make
+        - make -j 8
         - make install
     artifacts:
         paths:
@@ -113,8 +114,12 @@ test-perlmutter:
         MPICH_MAX_THREAD_SAFETY: "multiple"
     script:
         - echo "Test h5bench SYNC"
+        - module load cpe cray-mpich cudatoolkit
+        - module list
+        - export NERSC_HOST=$(cat /etc/clustername)
+        - module load python
         - cd ${H5BENCH_BUILD_PATH}/perlmutter
-        - export LD_LIBRARY_PATH=$HDF5_DIR/lib:$H5BENCH_INSTALL_PATH/perlmutter/lib:$LD_LIBRARY_PATH
+        - export LD_LIBRARY_PATH=$HDF5_DIR/lib:$H5BENCH_INSTALL_PATH/perlmutter/lib:$CRAY_LD_LIBRARY_PATH:$LD_LIBRARY_PATH
         - echo "Test h5bench SYNC write/read"
         - python3 ../../samples/update-perlmutter.py ../../samples/sync-write-read-contig-1d-small.json
         - ./h5bench --debug --abort-on-failure --validate-mode ../../samples/sync-write-read-contig-1d-small.json

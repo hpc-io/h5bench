@@ -1,4 +1,4 @@
-name: h5bench (HDF5 1.10.8)
+name: h5bench
 
 on:
   pull_request:
@@ -8,13 +8,15 @@ on:
   push:
     branches:
       - master
+      - develop
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: h5bench-1.10.8-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   h5bench:
+    name: HDF5 1.10.8
     runs-on: ubuntu-24.04
     container:
       image: hpcio/hdf5-1.10.8
@@ -24,7 +26,7 @@ jobs:
       OMPI_ALLOW_RUN_AS_ROOT_CONFIRM: 1
 
     steps:
-      - uses: actions/checkout@v1
+      - uses: actions/checkout@v5
         with:
           submodules: true
 
@@ -42,7 +44,7 @@ jobs:
 
           cmake .. \
             -DH5BENCH_ALL=ON
-          make -j 2
+          make -j 4
           make install
           ldconfig
 
@@ -223,7 +225,7 @@ jobs:
 
       - name: Upload artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: test
           path: build/storage/**/std*
