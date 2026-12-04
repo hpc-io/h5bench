@@ -1,4 +1,4 @@
-name: h5bench (HDF5 1.10.4)
+name: h5bench
 
 on:
   pull_request:
@@ -11,11 +11,12 @@ on:
       - develop
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: h5bench-1.10.4-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   h5bench:
+    name: HDF5 1.10.4
     runs-on: ubuntu-24.04
     container:
       image: hpcio/hdf5-1.10.4

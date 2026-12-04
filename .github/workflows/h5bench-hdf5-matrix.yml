@@ -11,7 +11,7 @@ on:
       - develop
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: h5bench-matrix-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
