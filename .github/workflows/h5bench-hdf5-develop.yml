@@ -1,12 +1,17 @@
-name: h5bench (HDF5 develop) 
+name: h5bench
 
 on:
   pull_request:
 
   workflow_dispatch:
 
+concurrency:
+  group: h5bench-develop-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   h5bench:
+    name: HDF5 develop
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     continue-on-error: true
