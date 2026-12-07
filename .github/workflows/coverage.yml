@@ -2,10 +2,12 @@ name: Coverage
 
 # Collects line + branch coverage for the C benchmarks and the Python
 # driver, then uploads both reports to Codecov. Runs against a single HDF5
-# version (1.14.0) with every optional benchmark + VOL-ASYNC enabled, so a
-# single job reflects the whole test matrix's coverage surface — at the
-# cost of a ~60–90 minute wall clock that we don't want to repeat on every
-# per-HDF5-version workflow.
+# version (1.14.0) with the in-tree benchmarks that the gcovr filter below
+# actually measures (commons, h5bench_patterns, exerciser, metadata_stress)
+# plus VOL-ASYNC. The submodule benchmarks (amrex, openpmd, e3sm, macsio)
+# are deliberately excluded here: they are not in the gcovr filter, their
+# -O0 --coverage builds and test runs each cost 15-30 minutes, and we
+# cover their behaviour in the per-HDF5-version workflows.
 
 on:
   pull_request:
@@ -72,7 +74,7 @@ jobs:
           cd /opt/vol-async/argobots
           ./autogen.sh
           ./configure --prefix=$ABT_DIR
-          make -j 2
+          make -j 4
           make install
 
       - name: Build VOL-ASYNC
@@ -87,7 +89,7 @@ jobs:
             -DCMAKE_INSTALL_PREFIX=$ASYNC_DIR \
             -DCMAKE_PREFIX_PATH=$HDF5_DIR \
             -DENABLE_WRITE_MEMCPY=ON
-          make
+          make -j 4
           make install
 
       - name: Build h5bench with coverage instrumentation
@@ -100,11 +102,15 @@ jobs:
           mkdir build-cov
           cd build-cov
 
-          # --coverage applies to every compilation unit reached through
-          # the h5bench CMakeLists; AMReX/OpenPMD/etc. are built via
-          # add_subdirectory and inherit it too.
+          # Enable only the in-tree benchmarks that the gcovr filter keeps
+          # (baseline covers commons/ and h5bench_patterns/; EXERCISER adds
+          # exerciser/; METADATA adds metadata_stress/). AMReX, OpenPMD,
+          # E3SM and MacSio are intentionally off: their sources live
+          # outside the filter, and building them with -O0 --coverage
+          # dominates the job's wall clock.
           cmake .. \
-            -DH5BENCH_ALL=ON \
+            -DH5BENCH_EXERCISER=ON \
+            -DH5BENCH_METADATA=ON \
             -DWITH_ASYNC_VOL:BOOL=ON \
             -DCMAKE_BUILD_TYPE=Debug \
             -DCMAKE_C_FLAGS="--coverage -g -O0 -I$ASYNC_HOME/include -L$ASYNC_HOME/lib" \
@@ -112,7 +118,7 @@ jobs:
             -DCMAKE_EXE_LINKER_FLAGS="--coverage" \
             -DCMAKE_SHARED_LINKER_FLAGS="--coverage"
 
-          make -j 2
+          make -j 4
 
       - name: Run tests under coverage
         run: |
@@ -129,9 +135,20 @@ jobs:
           # coverage.py focused on the driver module; the legacy tests in
           # .github/workflows/h5bench-hdf5-*.yml cover behaviour, this
           # job exists for the *numbers*.
+          #
+          # Skip the submodule-benchmark tests: amrex/openpmd/e3sm/macsio
+          # are not built here (see the cmake step) and their source dirs
+          # are not in the gcovr filter, so running them would just burn
+          # wall clock on code we're not measuring.
           python3 -m coverage run --branch \
             --source=${GITHUB_WORKSPACE}/src \
-            -m pytest --verbose --rootdir . ${GITHUB_WORKSPACE}/tests/
+            -m pytest --verbose --rootdir . \
+              --ignore=${GITHUB_WORKSPACE}/tests/test_sync_amrex.py \
+              --ignore=${GITHUB_WORKSPACE}/tests/test_async_amrex.py \
+              --ignore=${GITHUB_WORKSPACE}/tests/test_sync_openpmd.py \
+              --ignore=${GITHUB_WORKSPACE}/tests/test_sync_e3sm.py \
+              --ignore=${GITHUB_WORKSPACE}/tests/test_sync_macsio.py \
+              ${GITHUB_WORKSPACE}/tests/
         continue-on-error: true
 
       - name: Collect C coverage (gcovr)
