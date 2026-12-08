@@ -14,6 +14,7 @@ MPI, HDF5, or network access.
 """
 
 import os
+import subprocess
 import sys
 import pytest
 
@@ -347,3 +348,92 @@ def test_run_exits_when_setup_file_malformed(tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as excinfo:
         bench.run()
     assert excinfo.value.code == os.EX_NOINPUT
+
+
+# ---------------------------------------------------------------------------
+# run_e3sm argument shaping
+#
+# The driver used to append a hardcoded "-a hdf5 -x blob" after the
+# user-supplied configuration, which made the bundled multi-dataset driver
+# (-a hdf5_md, e3sm/src/drivers/e3sm_io_driver_hdf5_md.cpp) unreachable.
+# These assert the argv the driver builds; no e3sm_io binary is invoked.
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def e3sm_bench(bench, tmp_path, monkeypatch):
+    """``bench``, with the E3SM binary faked and subprocess argv recorded."""
+    bench.directory = str(tmp_path)
+    bench.mpi = "mpirun -np 1"
+    bench.vol_environment = dict(os.environ)
+
+    os.makedirs(tmp_path / "e3sm-run", exist_ok=True)
+
+    monkeypatch.setattr(bench, "is_available", lambda executable: "/fake/" + executable)
+    monkeypatch.setattr(bench, "check_for_hdf5_error", lambda path: False)
+
+    recorded = {}
+
+    class FakePopen:
+        def __init__(self, arguments, **kwargs):
+            recorded["argv"] = arguments
+            self.returncode = 0
+
+        def communicate(self):
+            return (b"", b"")
+
+    monkeypatch.setattr(subprocess, "Popen", FakePopen)
+
+    bench.recorded = recorded
+
+    return bench
+
+
+def _e3sm_setup(**configuration):
+    configuration.setdefault("map", "map.dat")
+
+    return {"benchmark": "e3sm", "file": "e3sm.h5", "configuration": configuration}
+
+
+def _flag(argv, flag):
+    """Return the value following ``flag`` in argv."""
+    return argv[argv.index(flag) + 1]
+
+
+def test_e3sm_defaults_to_hdf5_blob(e3sm_bench):
+    e3sm_bench.run_e3sm("e3sm-run", _e3sm_setup())
+    argv = e3sm_bench.recorded["argv"]
+    assert _flag(argv, "-a") == "hdf5"
+    assert _flag(argv, "-x") == "blob"
+
+
+def test_e3sm_explicit_api_is_honored(e3sm_bench):
+    e3sm_bench.run_e3sm("e3sm-run", _e3sm_setup(a="hdf5_md"))
+    argv = e3sm_bench.recorded["argv"]
+    assert _flag(argv, "-a") == "hdf5_md"
+    # hdf5_md only supports the canonical strategy, so it is implied.
+    assert _flag(argv, "-x") == "canonical"
+    assert argv.count("-a") == 1
+    assert argv.count("-x") == 1
+
+
+def test_e3sm_explicit_strategy_is_honored(e3sm_bench):
+    e3sm_bench.run_e3sm("e3sm-run", _e3sm_setup(x="canonical"))
+    argv = e3sm_bench.recorded["argv"]
+    assert _flag(argv, "-a") == "hdf5"
+    assert _flag(argv, "-x") == "canonical"
+
+
+def test_e3sm_hdf5_md_rejects_non_canonical_strategy(e3sm_bench):
+    """e3sm_io would fail after job launch; fail before it instead."""
+    with pytest.raises(SystemExit) as excinfo:
+        e3sm_bench.run_e3sm("e3sm-run", _e3sm_setup(a="hdf5_md", x="blob"))
+    assert excinfo.value.code == os.EX_USAGE
+    assert "argv" not in e3sm_bench.recorded
+
+
+def test_e3sm_other_configuration_keys_still_passed(e3sm_bench):
+    e3sm_bench.run_e3sm("e3sm-run", _e3sm_setup(a="hdf5_md", r="5"))
+    argv = e3sm_bench.recorded["argv"]
+    assert _flag(argv, "-r") == "5"
+    assert argv[-1].endswith("map.dat")

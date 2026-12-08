@@ -879,12 +879,25 @@ class H5bench:
 
             # Create the configuration parameter list
             for key in configuration:
-                if key not in ['i', 'o', 'map'] and configuration[key]:
+                if key not in ['i', 'o', 'map', 'a', 'x'] and configuration[key]:
                     parameters.append('-{} {} '.format(key, configuration[key]))
 
-            # Temporarily overwrite -x and -a to only supported patterns
-            parameters.append('-{} {}'.format('a', 'hdf5'))
-            parameters.append('-{} {}'.format('x', 'blob'))
+            # I/O library (-a) and strategy (-x) default to hdf5/blob, but an
+            # explicit choice in the configuration is honored. e3sm_io rejects
+            # hdf5_md with any strategy other than canonical, so catch that
+            # here instead of letting the binary fail after job launch.
+            api = configuration.get('a') or 'hdf5'
+            strategy = configuration.get('x') or ('canonical' if api == 'hdf5_md' else 'blob')
+
+            if api == 'hdf5_md' and strategy != 'canonical':
+                self.logger.critical(
+                    'E3SM: "-a hdf5_md" supports only "-x canonical", got "-x %s"', strategy
+                )
+
+                sys.exit(os.EX_USAGE)
+
+            parameters.append('-{} {}'.format('a', api))
+            parameters.append('-{} {}'.format('x', strategy))
 
             parameters.append('-o {}/{}/{} '.format(self.directory, id, setup['file']))
 
