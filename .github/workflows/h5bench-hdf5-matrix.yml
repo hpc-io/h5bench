@@ -14,6 +14,9 @@ concurrency:
   group: h5bench-matrix-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   h5bench:
     name: HDF5 ${{ matrix.hdf5_version }}
