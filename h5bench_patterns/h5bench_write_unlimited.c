@@ -1030,8 +1030,6 @@ main(int argc, char *argv[])
         printf("Number of particles available per rank: %llu \n", NUM_PARTICLES);
     }
 
-    unsigned long total_write_size =
-        NUM_RANKS * NUM_TIMESTEPS * NUM_PARTICLES * (7 * sizeof(float) + sizeof(int));
     hid_t         filespace = 0, memspace = 0;
     unsigned long data_size             = 0;
     unsigned long data_preparation_time = 0;

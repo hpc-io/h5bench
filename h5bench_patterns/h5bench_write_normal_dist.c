@@ -1126,8 +1126,6 @@ main(int argc, char *argv[])
     MPI_Scatter(&holder[0], 1, MPI_LONG_LONG, &NUM_PARTICLES, 1, MPI_LONG_LONG, 0, MPI_COMM_WORLD);
     printf("\n Number of particles in rank %d = %lld \n", MY_RANK, NUM_PARTICLES);
 
-    unsigned long total_write_size =
-        NUM_RANKS * NUM_TIMESTEPS * NUM_PARTICLES * (7 * sizeof(float) + sizeof(int));
     hid_t         filespace = 0, memspace = 0;
     unsigned long data_size             = 0;
     unsigned long data_preparation_time = 0;
