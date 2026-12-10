@@ -9,6 +9,9 @@ concurrency:
   group: h5bench-develop-test-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   h5bench:
     name: HDF5 develop test
